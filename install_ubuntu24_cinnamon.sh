@@ -90,6 +90,7 @@ apt install -y sublime-text
 #Sublime Merge
 echo " " && echo "Instalando Sublime Merge" && echo " "
 apt install -y sublime-merge
+ln -s /opt/sublime_merge/sublime_merge /usr/local/bin/sublime_merge
 
 #VS Code
 echo " " && echo "Instalando VS Code" && echo " "
@@ -105,9 +106,10 @@ apt install -y $download_dir/veracrypt.deb
 echo " " && echo "Instalando Telnet" && echo " "
 apt install -y telnet
 
-#Parcellite
-echo " " && echo "Instalando Parcellite" && echo " "
-apt install -y parcellite
+# No Kubuntu já existe um gerenciador de área de transferência, então não é necessário instalar o Parcellite.
+# #Parcellite
+# echo " " && echo "Instalando Parcellite" && echo " "
+# apt install -y parcellite
 
 #Remmina
 echo " " && echo "Instalando Remmina" && echo " "
