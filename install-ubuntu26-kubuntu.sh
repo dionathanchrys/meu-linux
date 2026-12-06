@@ -1,6 +1,6 @@
 #!/bin/bash
 # Instalação do ambiente para Kubuntu / Ubuntu 26.04 (resolute)
-# Uso: sudo ./install_ubuntu24_cinnamon.sh  (via sudo a partir do SEU usuário, nunca logado como root)
+# Uso: sudo bash install-ubuntu26-kubuntu.sh  (via sudo a partir do SEU usuário, nunca logado como root)
 set -o pipefail
 
 # Cons
@@ -283,6 +283,16 @@ fi
 echo " " && echo "Instalando utilitários (jq, yq, fzf, vim, traceroute, pip, venv)" && echo " "
 apt install -y jq yq fzf vim traceroute python3-pip python3-venv
 
+#Terminator (terminal padrão)
+# libkf6config-bin traz o kwriteconfig6, que grava a configuração do KDE
+echo " " && echo "Instalando Terminator" && echo " "
+apt install -y terminator libkf6config-bin
+##Padrão do sistema (x-terminal-emulator: VS Code, scripts, etc.)
+update-alternatives --set x-terminal-emulator /usr/bin/terminator
+##Padrão do KDE (Dolphin "Abrir terminal aqui", etc.): é o mesmo que System Settings > Aplicativos padrão > Emulador de terminal
+as_user kwriteconfig6 --file kdeglobals --group General --key TerminalApplication terminator
+as_user kwriteconfig6 --file kdeglobals --group General --key TerminalService terminator.desktop
+
 #Anydesk
 # echo " " && echo "Baixando libpangox" && echo " "
 # wget -O $download_dir/libpangox.deb http://ftp.us.debian.org/debian/pool/main/p/pangox-compat/libpangox-1.0-0_0.0.2-5.1_amd64.deb
@@ -323,6 +333,37 @@ as_user env RUNZSH=no CHSH=no sh -c "$(curl -fsSL https://raw.githubusercontent.
 
 echo " " && echo "Configurando ZSH como default" && echo " "
 chsh -s "$(command -v zsh)" "$target_user" || echo "AVISO: chsh falhou (usuário de domínio?). Defina o shell no perfil do Konsole ou no sssd."
+
+#Tema do Oh My Zsh: intheloop com hora e data no lado direito do prompt (RPROMPT)
+# Fica em custom/themes, que tem prioridade sobre o tema de mesmo nome do Oh My Zsh e não é sobrescrito nas atualizações
+echo " " && echo "Instalando tema intheloop (com data e hora)" && echo " "
+as_user mkdir -p "$target_home/.oh-my-zsh/custom/themes"
+as_user tee "$target_home/.oh-my-zsh/custom/themes/intheloop.zsh-theme" > /dev/null <<'EOF'
+# A multiline prompt with username, hostname, full path, return status, git branch, git dirty status, git remote status
+# Customizado: RPROMPT com hora (%*) e data (20%D = 20yy-mm-dd)
+
+local return_status="%{$fg[red]%}%(?..⏎)%{$reset_color%}"
+
+local host_color="green"
+if [ -n "$SSH_CLIENT" ]; then
+  local host_color="red"
+fi
+
+PROMPT='
+%{$fg_bold[grey]%}[%{$reset_color%}%{$fg_bold[${host_color}]%}%n@%m%{$reset_color%}%{$fg_bold[grey]%}]%{$reset_color%} %{$fg_bold[blue]%}%10c%{$reset_color%} $(git_prompt_info) $(git_remote_status)
+%{$fg_bold[cyan]%}❯%{$reset_color%} '
+
+RPROMPT='${return_status}%{$reset_color%} %* - 20%D'
+
+ZSH_THEME_GIT_PROMPT_PREFIX="%{$fg[grey]%}(%{$fg[red]%}"
+ZSH_THEME_GIT_PROMPT_SUFFIX="%{$reset_color%}"
+ZSH_THEME_GIT_PROMPT_DIRTY="%{$fg[grey]%}) %{$fg[yellow]%}⚡%{$reset_color%}"
+ZSH_THEME_GIT_PROMPT_CLEAN="%{$fg[grey]%})"
+ZSH_THEME_GIT_PROMPT_BEHIND_REMOTE="%{$fg_bold[magenta]%}↓%{$reset_color%}"
+ZSH_THEME_GIT_PROMPT_AHEAD_REMOTE="%{$fg_bold[magenta]%}↑%{$reset_color%}"
+ZSH_THEME_GIT_PROMPT_DIVERGED_REMOTE="%{$fg_bold[magenta]%}↕%{$reset_color%}"
+EOF
+as_user sed -i 's/^ZSH_THEME=.*/ZSH_THEME="intheloop"/' "$target_home/.zshrc"
 
 #Brew no PATH (antes das completions, que dependem dos binários do brew)
 append_once "$target_home/.zshrc" "eval \"\$($brew_prefix/bin/brew shellenv zsh)\""
@@ -366,3 +407,4 @@ echo " "
 echo "Finalizado. Pendências manuais:"
 echo " - Saia e entre na sessão (grupo docker e zsh como shell)"
 echo " - Ajuste o IdentityFile em $target_home/.ssh/config"
+echo " - Ctrl+Alt+T continua abrindo o Konsole (atalho do próprio Konsole): troque em Configurações do Sistema > Atalhos"
